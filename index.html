@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lịch đăng">
+<meta name="theme-color" content="#140a12">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Lịch đăng</title>
+<style>
+  :root {
+    --pink: var(--brand, #ff5c8a); --orange: #ffb020; --mint: #3ee0a6; --sky: #5aa8ff; --grape: #b18cff; --red: #ff6b6b;
+    --glass: rgba(255,255,255,.08); --glass2: rgba(255,255,255,.14); --line: rgba(255,255,255,.12);
+    --ink: #fff; --muted: rgba(255,255,255,.62);
+    --top: env(safe-area-inset-top); --bot: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #140a12; color: var(--ink);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; overscroll-behavior: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+  /* nền ảo diệu: các đốm sáng trôi */
+  .sky { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none;
+    background: radial-gradient(120% 80% at 50% 0%, #3a1430 0%, #140a12 60%); }
+  .blob { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); opacity: .45; }
+  .b1 { background: var(--pink); top: -25vmax; left: -20vmax; animation: drift1 18s ease-in-out infinite alternate; }
+  .b2 { background: var(--orange); top: 10vmax; right: -30vmax; opacity: .28; animation: drift2 22s ease-in-out infinite alternate; }
+  .b3 { background: #7b5cff; bottom: -30vmax; left: -10vmax; opacity: .3; animation: drift1 26s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { to { transform: translate(12vmax, 8vmax) scale(1.1); } }
+  @keyframes drift2 { to { transform: translate(-10vmax, 14vmax) scale(.9); } }
+  .stars { position: absolute; inset: 0; background-image:
+      radial-gradient(1px 1px at 20% 30%, #fff8, transparent), radial-gradient(1px 1px at 70% 20%, #fff6, transparent),
+      radial-gradient(1.5px 1.5px at 40% 70%, #fff5, transparent), radial-gradient(1px 1px at 85% 60%, #fff7, transparent),
+      radial-gradient(1px 1px at 10% 85%, #fff5, transparent); animation: twinkle 5s ease-in-out infinite alternate; }
+  @keyframes twinkle { to { opacity: .35; } }
+
+  .app { position: relative; z-index: 1; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: calc(var(--top) + 14px) 16px calc(var(--bot) + 110px); }
+  .view { display: none; animation: rise .35s ease; }
+  .view.on { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+  .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 22px;
+    backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); }
+
+  /* đầu trang */
+  .hero { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .hero .txt { flex: 1; }
+  .hero .hi { color: var(--muted); font-size: 14px; }
+  .brand { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; margin-bottom: 6px; border-radius: 999px; font-size: 12px; font-weight: 700;
+           background: var(--glass2); border: 1px solid var(--line); }
+  .brand:empty { display: none; }
+  .ver { text-align: center; color: #ffffff40; font-size: 11px; margin: 26px 0 0; }
+  .mac { display: flex; gap: 12px; align-items: center; padding: 14px 16px; margin-bottom: 14px; font-size: 14px; }
+  .mac .e { font-size: 30px; }
+  .mac small { color: var(--muted); display: block; }
+  .hero h1 { margin: 2px 0 0; font-size: 28px; letter-spacing: -.03em; line-height: 1.1; }
+  .hero h1 span { background: linear-gradient(90deg, var(--pink), var(--orange)); -webkit-background-clip: text; color: transparent; }
+  .ring { width: 74px; height: 74px; position: relative; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .c { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 9px; color: var(--muted); line-height: 1.1; }
+  .ring .c b { display: block; font-size: 17px; color: #fff; }
+  .refresh { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; }
+  .refresh.spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .pills { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 0 16px; scrollbar-width: none; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill { flex: none; padding: 10px 14px; border-radius: 16px; text-align: left; min-width: 92px; }
+  .pill b { display: block; font-size: 22px; letter-spacing: -.02em; }
+  .pill small { color: var(--muted); font-size: 12px; }
+
+  /* dải ngày */
+  .days { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 16px; padding: 4px 16px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .days::-webkit-scrollbar { display: none; }
+  .d { flex: none; width: 54px; padding: 10px 0 8px; border-radius: 18px; text-align: center; scroll-snap-align: center;
+       transition: transform .2s, background .2s; }
+  .d small { display: block; font-size: 11px; color: var(--muted); }
+  .d b { display: block; font-size: 20px; margin: 2px 0 4px; }
+  .d .dots { display: flex; justify-content: center; gap: 3px; height: 5px; }
+  .d .dots i { width: 5px; height: 5px; border-radius: 50%; }
+  .d.on { background: linear-gradient(160deg, var(--pink), var(--orange)); border-color: transparent; transform: translateY(-3px);
+          box-shadow: 0 10px 24px rgba(255,92,138,.45); }
+  .d.on small { color: #fff; }
+  .d.today:not(.on) b { color: var(--orange); }
+
+  /* dòng thời gian */
+  .tl { position: relative; padding-left: 64px; }
+  .tl::before { content: ""; position: absolute; left: 47px; top: 6px; bottom: 6px; width: 2px;
+                background: linear-gradient(var(--pink), transparent); opacity: .5; }
+  .item { position: relative; margin-bottom: 14px; }
+  .item .t { position: absolute; left: -64px; top: 13px; width: 44px; text-align: right; font-weight: 700; font-size: 13px; letter-spacing: -.02em; }
+  .item .dot { position: absolute; left: -22px; top: 17px; width: 12px; height: 12px; border-radius: 50%;
+               box-shadow: 0 0 0 4px #140a12, 0 0 14px currentColor; background: currentColor; }
+  .post { overflow: hidden; padding: 0; }
+  .post .imgs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .post .imgs::-webkit-scrollbar { display: none; }
+  .post .imgs img { flex: none; width: 100%; aspect-ratio: 4/3; object-fit: cover; scroll-snap-align: start; background: #ffffff10; }
+  .post .body { padding: 12px 14px 14px; }
+  .post .row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .post h3 { margin: 6px 0 0; font-size: 16px; line-height: 1.3; }
+  .count { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.5); padding: 3px 8px; border-radius: 999px; font-size: 11px; backdrop-filter: blur(8px); }
+
+  .k { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; }
+  .k-tiktok { background: linear-gradient(90deg, #25f4ee55, #fe2c5555); }
+  .k-fb { background: #1877f255; } .k-ig { background: linear-gradient(90deg, #f58529aa, #dd2a7baa); } .k-th { background: #ffffff22; }
+  .st { margin-left: auto; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .st-cho { background: #ffb02033; color: var(--orange); } .st-ok { background: #b18cff33; color: var(--grape); }
+  .st-hen { background: #3ee0a633; color: var(--mint); } .st-dang { background: #5aa8ff33; color: var(--sky); }
+  .st-sua { background: #ff6b6b33; color: var(--red); } .st-nhap, .st-bo { background: #ffffff1a; color: var(--muted); }
+
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty .e { font-size: 46px; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-8px); } }
+
+  /* duyệt nhanh: bộ bài */
+  .deck { position: relative; height: min(66vh, 560px); margin-top: 8px; }
+  .swipe { position: absolute; inset: 0; border-radius: 28px; overflow: hidden; touch-action: none; user-select: none;
+           box-shadow: 0 20px 50px rgba(0,0,0,.45); transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .3s; background: #1d1019; }
+  .swipe .bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .swipe .shade { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(10,4,8,.82) 58%, rgba(10,4,8,.97)); }
+  .swipe .info { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px; }
+  .swipe h2 { margin: 8px 0 6px; font-size: 22px; letter-spacing: -.02em; line-height: 1.2; }
+  .swipe p { margin: 0; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .swipe .stamp { position: absolute; top: 34px; padding: 8px 16px; border: 3px solid; border-radius: 12px; font-size: 26px; font-weight: 900;
+                  letter-spacing: .05em; opacity: 0; transform: rotate(-14deg); }
+  .stamp.yes { left: 24px; color: var(--mint); } .stamp.no { right: 24px; color: var(--red); transform: rotate(14deg); }
+  .swipe .bar { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; gap: 4px; }
+  .swipe .bar i { flex: 1; height: 3px; border-radius: 2px; background: #ffffff40; }
+  .swipe .bar i.on { background: #fff; }
+  .swipe.back { transform: scale(.94) translateY(16px); opacity: .7; }
+  .deck-btns { display: flex; justify-content: center; gap: 22px; margin-top: 20px; }
+  .rb { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; }
+  .rb.small { width: 50px; height: 50px; font-size: 20px; margin-top: 7px; }
+  .rb.yes { background: linear-gradient(150deg, #3ee0a6, #1fb985); box-shadow: 0 10px 26px rgba(62,224,166,.45); }
+  .rb.no { background: linear-gradient(150deg, #ff8a8a, #ff5c5c); box-shadow: 0 10px 26px rgba(255,92,92,.4); }
+  .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 12px; }
+
+  /* lịch */
+  .daygrp h4 { margin: 18px 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+  .mini { display: flex; gap: 12px; align-items: center; padding: 10px; margin-bottom: 8px; border-radius: 18px; }
+  .mini img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: #ffffff12; flex: none; }
+  .mini .m { flex: 1; min-width: 0; }
+  .mini .m b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m small { color: var(--muted); font-size: 12px; }
+
+  /* hẹn giờ */
+  .launch { padding: 22px; text-align: center; margin-bottom: 16px; }
+  .launch .big { font-size: 56px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+  .launch .big span { background: linear-gradient(90deg, var(--grape), var(--pink)); -webkit-background-clip: text; color: transparent; }
+  .launch p { color: var(--muted); margin: 6px 0 18px; }
+  .cta { width: 100%; padding: 16px; border-radius: 18px; font-weight: 700; font-size: 16px;
+         background: linear-gradient(90deg, var(--pink), var(--orange)); box-shadow: 0 12px 30px rgba(255,92,138,.4); }
+  .cta:disabled { opacity: .4; box-shadow: none; }
+  .log { font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; padding: 14px; max-height: 280px; overflow: auto; color: #ffe9f1; }
+  .shots { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 14px; }
+  .shots img { height: 90px; border-radius: 10px; }
+
+  /* thanh dưới */
+  .tabs { position: fixed; z-index: 5; left: 12px; right: 12px; bottom: calc(var(--bot) + 10px); display: flex; padding: 8px; border-radius: 26px; }
+  .tab { flex: 1; padding: 6px 0; border-radius: 18px; text-align: center; font-size: 11px; color: var(--muted); position: relative; transition: background .2s, color .2s; }
+  .tab .i { display: block; font-size: 21px; margin-bottom: 1px; transition: transform .2s; }
+  .tab.on { background: var(--glass2); color: #fff; }
+  .tab.on .i { transform: scale(1.12); }
+  .badge { position: absolute; top: 0; left: 55%; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--pink);
+           color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; box-shadow: 0 0 0 2px #140a12; }
+
+  /* tấm trượt chi tiết */
+  .scrim { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; border-radius: 28px 28px 0 0;
+           background: rgba(30,16,26,.92); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-top: 1px solid var(--line);
+           transform: translateY(105%); transition: transform .35s cubic-bezier(.2,.8,.2,1); padding: 10px 18px calc(var(--bot) + 22px); }
+  .sheet.on { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: #ffffff40; margin: 0 auto 14px; }
+  .sheet h2 { margin: 10px 0 4px; font-size: 21px; line-height: 1.25; }
+  .sheet .meta { color: var(--muted); font-size: 13px; }
+  .sheet .gal { display: flex; gap: 8px; overflow-x: auto; margin: 14px -18px; padding: 0 18px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .sheet .gal::-webkit-scrollbar { display: none; }
+  .sheet .gal img { flex: none; width: 72%; aspect-ratio: 3/4; object-fit: cover; border-radius: 18px; scroll-snap-align: center; background: #ffffff12; }
+  .sheet .cap { white-space: pre-wrap; font-size: 14px; padding: 14px; border-radius: 18px; max-height: 260px; overflow: auto; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .act { padding: 14px 10px; border-radius: 16px; font-weight: 600; background: var(--glass2); }
+  .act.yes { background: linear-gradient(150deg, #3ee0a6, #1fb985); }
+  .act.go { background: linear-gradient(90deg, var(--pink), var(--orange)); grid-column: span 2; }
+  .note { background: #ffb02022; color: #ffd48a; padding: 10px 12px; border-radius: 14px; font-size: 13px; margin-top: 12px; }
+
+  .toast { position: fixed; z-index: 20; left: 50%; top: calc(var(--top) + 12px); transform: translate(-50%, -120px); padding: 10px 18px;
+           border-radius: 999px; background: rgba(255,255,255,.16); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+           transition: transform .3s cubic-bezier(.2,.8,.2,1); font-size: 14px; white-space: nowrap; }
+  .toast.on { transform: translate(-50%, 0); }
+  .confetti { position: fixed; z-index: 30; pointer-events: none; width: 8px; height: 12px; border-radius: 2px; top: 45%; left: 50%; }
+  .loading { text-align: center; padding: 120px 0; color: var(--muted); }
+  .loading .e { font-size: 50px; display: inline-block; animation: spin 1.6s linear infinite; }
+</style>
+</head>
+<body>
+<div class="sky"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="stars"></div></div>
+
+<div class="app" id="app">
+  <div class="hero">
+    <div class="txt"><button class="brand" id="brand" onclick="pickBrand()"></button><div class="hi" id="hi">Xin chào</div><h1 id="title">Lịch <span>đăng bài</span></h1></div>
+    <div class="ring" id="ring"></div>
+    <button class="refresh glass" id="ref" onclick="load()">↻</button>
+  </div>
+
+  <section class="view on" id="v-home">
+    <div class="pills" id="pills"></div>
+    <div class="days" id="days"></div>
+    <div id="timeline"><div class="loading"><span class="e">📸</span><br>Đang mở lịch…</div></div>
+  </section>
+
+  <section class="view" id="v-swipe">
+    <div class="deck" id="deck"></div>
+    <div class="deck-btns" id="deckBtns">
+      <button class="rb no" onclick="decide('sửa')" aria-label="Cần sửa">✕</button>
+      <button class="rb small glass" onclick="skip()" aria-label="Để sau">↷</button>
+      <button class="rb yes" onclick="decide('ok')" aria-label="Duyệt">✓</button>
+    </div>
+    <div class="hint">Vuốt phải để <b style="color:var(--mint)">duyệt</b> · vuốt trái là <b style="color:var(--red)">cần sửa</b> · chạm để xem kỹ</div>
+  </section>
+
+  <section class="view" id="v-cal"><div id="cal"></div><div class="ver" id="ver"></div></section>
+
+  <section class="view" id="v-run">
+    <div class="launch glass">
+      <div class="big"><span id="okN">0</span></div>
+      <p>bài đã duyệt, chờ máy Mac hẹn giờ</p>
+      <div style="color:var(--muted);font-size:13px">Máy Mac tự hẹn các bài này mỗi 30 phút khi đang bật.<br>Hẹn xong, bài chuyển sang ⏰ Đã hẹn.</div>
+    </div>
+    <div class="mac glass" id="mac"></div>
+    <div id="okList"></div>
+  </section>
+</div>
+
+<nav class="tabs glass">
+  <button class="tab on" data-v="home"><span class="i">🏠</span>Hôm nay</button>
+  <button class="tab" data-v="swipe"><span class="i">✨</span>Duyệt nhanh<span class="badge" id="badge" hidden></span></button>
+  <button class="tab" data-v="cal"><span class="i">🗓️</span>Lịch</button>
+  <button class="tab" data-v="run"><span class="i">🚀</span>Hẹn giờ</button>
+</nav>
+
+<div class="scrim" id="scrim" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ST = { 'nháp': ['nhap', 'Nháp'], 'chờ duyệt': ['cho', 'Chờ duyệt'], 'ok': ['ok', 'Đã duyệt'], 'đã hẹn': ['hen', 'Đã hẹn'],
+             'đã đăng': ['dang', 'Đã đăng'], 'sửa': ['sua', 'Cần sửa'], 'bỏ': ['bo', 'Bỏ'] };
+const KCOLOR = { TikTok: '#25f4ee', Instagram: '#ff5c8a', Threads: '#ffffff', Facebook: '#5aa8ff' };
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const API = 'https://script.google.com/macros/s/AKfycbzMsaHNR22wn8WHBDZgLHR0uetm8RQSnThKHQWo__R2F4s5HMjmSBQGG8auC305Iywe/exec';
+const TREN_GOOGLE = typeof google !== 'undefined' && google.script && google.script.run;
+const CH = /*__CAU_HINH__*/null || (() => {   // trang web riêng: mã vào lấy từ link, nhớ lại cho icon màn hình chính
+  let k = new URLSearchParams(location.search).get('k');
+  try { if (k) localStorage.setItem('k', k); else k = localStorage.getItem('k'); } catch (e) {}
+  return { k: k || '', phien_ban: '' };
+})();
+let rows = [], meta = {}, day = iso(new Date()), deck = [], skipped = new Set();
+let brand = (() => { try { return localStorage.getItem('th') || ''; } catch (e) { return ''; } })();
+
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function img(id) { return 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000'; }
+function grp(k) { return k === 'TikTok' ? 'TikTok' : k === 'Instagram' ? 'Instagram' : k === 'Threads' ? 'Threads' : 'Facebook'; }
+function kcls(k) { return { TikTok: 'k-tiktok', Instagram: 'k-ig', Threads: 'k-th', Facebook: 'k-fb' }[grp(k)]; }
+function kicon(k) { return { TikTok: '♪', Instagram: '◎', Threads: '@', Facebook: 'f' }[grp(k)]; }
+function st(s) { return ST[s] || ['nhap', s || '—']; }
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function toast(t) { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2300); }
+async function call(fn, k, th, sua) {
+  if (TREN_GOOGLE) return new Promise((ok, bad) => google.script.run.withSuccessHandler(ok)
+    .withFailureHandler(e => bad(new Error(e && e.message || e)))[fn](k, th, sua));
+  if (!k) throw new Error('Link thiếu mã vào, xin chủ tiệm link mới nhé');
+  const r = fn === 'layDuLieu'
+    ? await fetch(`${API}?api=1&k=${encodeURIComponent(k)}&th=${encodeURIComponent(th || '')}`)
+    : await fetch(API, { method: 'POST', body: JSON.stringify({ k, th, sua }) });
+  const j = await r.json();
+  if (j.loi) throw new Error(j.loi);
+  return j;
+}
+
+async function load() {
+  const b = document.getElementById('ref'); b.classList.add('spin');
+  try {
+    meta = await call('layDuLieu', CH.k, brand);
+    brand = meta.hien_tai; try { localStorage.setItem('th', brand); } catch (e) {}
+    const t = meta.thuong_hieu.find(x => x.ma === brand);
+    document.documentElement.style.setProperty('--brand', t.mau);
+    document.getElementById('brand').textContent = meta.thuong_hieu.length > 1 ? `${t.bieu_tuong} ${t.ten} ▾` : '';
+    rows = (meta.rows || []).filter(r => r.trang_thai !== 'bỏ');
+    renderAll();
+  } catch (e) { toast('⚠️ ' + e.message); }
+  b.classList.remove('spin');
+}
+function pickBrand() {
+  const ds = meta.thuong_hieu || []; if (ds.length < 2) return;
+  const i = ds.findIndex(x => x.ma === brand); brand = ds[(i + 1) % ds.length].ma;
+  toast(`${ds[(i + 1) % ds.length].bieu_tuong} ${ds[(i + 1) % ds.length].ten}`); skipped.clear(); load();
+}
+
+function renderAll() { renderHero(); renderHome(); buildDeck(); renderCal(); renderRun(); }
+
+function renderHero() {
+  const h = new Date().getHours();
+  document.getElementById('hi').textContent = h < 11 ? 'Chào buổi sáng ☀️' : h < 18 ? 'Chào buổi chiều 🌤️' : 'Chào buổi tối 🌙';
+  const todayN = rows.filter(r => r.ngay_iso === iso(new Date())).length;
+  document.getElementById('title').innerHTML = `Hôm nay <span>${todayN} bài</span>`;
+  // vòng tiến độ tuần: phần đã duyệt / hẹn / đăng
+  const now = new Date(), end = new Date(now); end.setDate(end.getDate() + 7);
+  const wk = rows.filter(r => r.ngay_iso && r.ngay_iso >= iso(now) && r.ngay_iso < iso(end));
+  const done = wk.filter(r => ['ok', 'đã hẹn', 'đã đăng'].includes(r.trang_thai)).length;
+  const pct = wk.length ? done / wk.length : 0, C = 2 * Math.PI * 31;
+  document.getElementById('ring').innerHTML = `<svg width="74" height="74"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>
+    <circle cx="37" cy="37" r="31" stroke="#ffffff1f" stroke-width="7" fill="none"/>
+    <circle cx="37" cy="37" r="31" stroke="url(#g)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="transition:stroke-dashoffset 1s"/></svg>
+    <div class="c"><div><b>${Math.round(pct * 100)}%</b>tuần này</div></div>`;
+  const pend = rows.filter(r => r.trang_thai === 'chờ duyệt').length;
+  const bd = document.getElementById('badge'); bd.hidden = !pend; bd.textContent = pend;
+}
+
+function renderHome() {
+  const cnt = s => rows.filter(r => r.trang_thai === s).length;
+  document.getElementById('pills').innerHTML = [['chờ duyệt', '⏳', 'chờ duyệt', 'swipe'], ['ok', '👍', 'chờ hẹn', 'run'],
+    ['đã hẹn', '⏰', 'đã hẹn', 'cal'], ['đã đăng', '🎉', 'đã đăng', 'cal']].map(([s, e, t, v]) =>
+    `<button class="pill glass" onclick="go('${v}')"><b>${e} ${cnt(s)}</b><small>${t}</small></button>`).join('');
+
+  const start = new Date(); start.setDate(start.getDate() - 1);
+  let html = '';
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i); const di = iso(d);
+    const list = rows.filter(r => r.ngay_iso === di);
+    const dots = [...new Set(list.map(r => grp(r.kenh)))].map(g => `<i style="background:${KCOLOR[g]}"></i>`).join('');
+    html += `<button class="d glass ${di === day ? 'on' : ''} ${di === iso(new Date()) ? 'today' : ''}" onclick="pickDay('${di}')">
+      <small>${di === iso(new Date()) ? 'Nay' : DOW[d.getDay()]}</small><b>${d.getDate()}</b><span class="dots">${dots}</span></button>`;
+  }
+  const days = document.getElementById('days'); days.innerHTML = html;
+  const on = days.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+
+  const list = rows.filter(r => r.ngay_iso === day).sort((a, b) => a.gio.localeCompare(b.gio));
+  document.getElementById('timeline').innerHTML = list.length ? '<div class="tl">' + list.map(r => {
+    const [c, lb] = st(r.trang_thai), imgs = (r.anh || []).slice(0, 10);
+    return `<div class="item"><div class="t">${esc(r.gio)}</div><div class="dot" style="color:${KCOLOR[grp(r.kenh)]}"></div>
+      <div class="post glass" onclick="openSheet(${r.dong})" style="position:relative">
+        ${imgs.length ? `<div class="imgs" onclick="event.stopPropagation()">${imgs.map(p => `<img loading="lazy" src="${img(p)}" alt="">`).join('')}</div>` : ''}
+        ${imgs.length > 1 ? `<span class="count">${imgs.length} ảnh ⇢</span>` : ''}
+        <div class="body"><div class="row"><span class="k ${kcls(r.kenh)}">${kicon(r.kenh)} ${esc(r.kenh)}</span>${esc(r.tai_khoan || '')}<span class="st st-${c}">${lb}</span></div>
+          <h3>${esc(r.noi_dung)}</h3></div></div></div>`;
+  }).join('') + '</div>'
+    : `<div class="empty"><div class="e">🌙</div>Ngày này chưa có bài nào.<br>Một ngày thảnh thơi ✨</div>`;
+}
+function pickDay(d) { day = d; buzz(8); renderHome(); }
+
+/* ---------- Duyệt nhanh ---------- */
+function buildDeck() {
+  const now = new Date(), nowKey = iso(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  deck = rows.filter(r => r.trang_thai === 'chờ duyệt' && !skipped.has(r.dong) && (!r.ngay_iso || (r.ngay_iso + ' ' + r.gio) > nowKey))
+             .sort((a, b) => (a.ngay_iso || '9').localeCompare(b.ngay_iso || '9') || a.gio.localeCompare(b.gio));
+  renderDeck();
+}
+function renderDeck() {
+  const el = document.getElementById('deck');
+  document.getElementById('deckBtns').style.visibility = deck.length ? 'visible' : 'hidden';
+  if (!deck.length) { el.innerHTML = `<div class="empty"><div class="e">🎉</div>Hết bài chờ duyệt rồi!<br>Giỏi quá đi.</div>`; return; }
+  el.innerHTML = deck.slice(0, 2).reverse().map((r, i, a) => {
+    const top = i === a.length - 1, imgs = r.anh || [];
+    return `<div class="swipe ${top ? 'top' : 'back'}" data-dong="${r.dong}" data-i="0">
+      <div class="bg" style="background-image:url('${imgs[0] ? img(imgs[0]) : ''}')"></div><div class="shade"></div>
+      ${imgs.length > 1 ? `<div class="bar">${imgs.slice(0, 10).map((_, j) => `<i class="${j ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+      <div class="stamp yes">DUYỆT</div><div class="stamp no">SỬA</div>
+      <div class="info"><span class="k ${kcls(r.kenh)}">${kicon(r.kenh)} ${esc(r.kenh)}</span>
+        <span style="font-size:12px;color:var(--muted);margin-left:6px">${esc(r.ngay || '')} · ${esc(r.gio || '')} · ${esc(r.tai_khoan || '')}</span>
+        <h2>${esc(r.noi_dung)}</h2><p>${esc((r.chu || '').slice(0, 220))}</p></div></div>`;
+  }).join('');
+  const card = el.querySelector('.top'); if (card) drag(card);
+}
+function drag(card) {
+  let x0 = 0, y0 = 0, dx = 0, dy = 0, down = false, moved = false;
+  const yes = card.querySelector('.stamp.yes'), no = card.querySelector('.stamp.no');
+  card.onpointerdown = e => { down = true; moved = false; x0 = e.clientX; y0 = e.clientY; card.style.transition = 'none'; card.setPointerCapture(e.pointerId); };
+  card.onpointermove = e => {
+    if (!down) return; dx = e.clientX - x0; dy = e.clientY - y0; if (Math.abs(dx) > 6) moved = true;
+    card.style.transform = `translate(${dx}px, ${dy * .3}px) rotate(${dx / 18}deg)`;
+    yes.style.opacity = Math.max(0, dx / 110); no.style.opacity = Math.max(0, -dx / 110);
+  };
+  card.onpointerup = e => {
+    down = false; card.style.transition = '';
+    if (dx > 110) return fly(card, 1, 'ok');
+    if (dx < -110) return fly(card, -1, 'sửa');
+    card.style.transform = ''; yes.style.opacity = no.style.opacity = 0;
+    if (!moved) { // chạm: nửa phải = ảnh tiếp, giữa/dưới = mở chi tiết
+      const r = card.getBoundingClientRect(), rel = (e.clientY - r.top) / r.height;
+      if (rel < .6) nextImg(card, e.clientX > r.left + r.width / 2 ? 1 : -1); else openSheet(+card.dataset.dong);
+    }
+    dx = dy = 0;
+  };
+}
+function nextImg(card, step) {
+  const r = rows.find(x => x.dong === +card.dataset.dong), imgs = (r.anh || []).slice(0, 10); if (imgs.length < 2) return openSheet(r.dong);
+  let i = (+card.dataset.i + step + imgs.length) % imgs.length; card.dataset.i = i;
+  card.querySelector('.bg').style.backgroundImage = `url('${img(imgs[i])}')`;
+  card.querySelectorAll('.bar i').forEach((b, j) => b.classList.toggle('on', j === i)); buzz(5);
+}
+function fly(card, dir, s) {
+  card.style.transform = `translate(${dir * 140}vw, -40px) rotate(${dir * 30}deg)`; card.style.opacity = 0;
+  setStatus(+card.dataset.dong, s, true);
+  if (s === 'ok') confetti(); buzz(s === 'ok' ? [10, 40, 10] : 25);
+  setTimeout(() => { deck.shift(); renderDeck(); }, 260);
+}
+function decide(s) { const c = document.querySelector('#deck .top'); if (c) fly(c, s === 'ok' ? 1 : -1, s); }
+function skip() { const c = document.querySelector('#deck .top'); if (!c) return; skipped.add(+c.dataset.dong);
+  c.style.transform = 'translateY(-120vh) rotate(-6deg)'; c.style.opacity = 0; setTimeout(() => { deck.shift(); renderDeck(); }, 260); }
+
+function confetti() {
+  const cols = ['#ff5c8a', '#ffb020', '#3ee0a6', '#5aa8ff', '#b18cff', '#fff'];
+  for (let i = 0; i < 36; i++) {
+    const p = document.createElement('div'); p.className = 'confetti'; p.style.background = cols[i % cols.length];
+    document.body.appendChild(p);
+    const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 220;
+    p.animate([{ transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 },
+               { transform: `translate(${Math.cos(a) * v}px, ${Math.sin(a) * v + 260}px) rotate(${720 * Math.random()}deg)`, opacity: 0 }],
+              { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove();
+  }
+}
+
+/* ---------- Lịch ---------- */
+function renderCal() {
+  const groups = {};
+  rows.filter(r => r.ngay_iso && r.ngay_iso >= iso(new Date())).sort((a, b) => (a.ngay_iso + a.gio).localeCompare(b.ngay_iso + b.gio))
+      .forEach(r => (groups[r.ngay_iso] = groups[r.ngay_iso] || []).push(r));
+  const undated = rows.filter(r => !r.ngay_iso);
+  let html = Object.entries(groups).map(([d, list]) => {
+    const dt = new Date(d + 'T00:00');
+    return `<div class="daygrp"><h4>${d === iso(new Date()) ? 'Hôm nay' : DOW[dt.getDay()]} · ${dt.getDate()}/${dt.getMonth() + 1}</h4>${list.map(mini).join('')}</div>`;
+  }).join('');
+  if (undated.length) html += `<div class="daygrp"><h4>Chưa có ngày</h4>${undated.map(mini).join('')}</div>`;
+  document.getElementById('cal').innerHTML = html || '<div class="empty"><div class="e">🗓️</div>Chưa có lịch.</div>';
+}
+function mini(r) {
+  const [c, lb] = st(r.trang_thai), th = (r.anh || [])[0];
+  return `<div class="mini glass" onclick="openSheet(${r.dong})">${th ? `<img loading="lazy" src="${img(th)}">` : '<img>'}
+    <div class="m"><b>${esc(r.noi_dung)}</b><small>${esc(r.gio || '')} · <span class="k ${kcls(r.kenh)}" style="padding:1px 7px">${kicon(r.kenh)} ${esc(r.kenh)}</span> ${esc(r.tai_khoan || '')}</small></div>
+    <span class="st st-${c}">${lb}</span></div>`;
+}
+
+/* ---------- Máy Mac ---------- */
+function renderRun() {
+  const ok = rows.filter(r => r.trang_thai === 'ok');
+  document.getElementById('okN').textContent = ok.length;
+  document.getElementById('okList').innerHTML = ok.map(mini).join('');
+  const m = meta.may, el = document.getElementById('mac');
+  if (!m) { el.innerHTML = '<span class="e">💻</span><div>Máy Mac chưa báo lần nào.<small>Bật máy Mac để nó đồng bộ và hẹn giờ.</small></div>'; }
+  else {
+    const t = new Date(m.luc), mins = Math.round((Date.now() - t) / 60000);
+    const ago = mins < 2 ? 'vừa xong' : mins < 60 ? mins + ' phút trước' : mins < 1440 ? Math.round(mins / 60) + ' giờ trước' : Math.round(mins / 1440) + ' ngày trước';
+    const on = mins < 45;
+    el.innerHTML = `<span class="e">${on ? '🟢' : '😴'}</span><div>Máy Mac ${on ? 'đang bật' : 'đang tắt'} · báo ${ago}
+      <small>${esc(m.ghi_chu || '')}</small></div>`;
+  }
+  document.getElementById('ver').textContent = 'Lịch đăng · phiên bản ' + (meta.phien_ban || CH.phien_ban);
+}
+
+/* ---------- Tấm chi tiết ---------- */
+function openSheet(dong) {
+  const r = rows.find(x => x.dong === dong); if (!r) return;
+  const [c, lb] = st(r.trang_thai), imgs = r.anh || [];
+  const btn = (s, t, cls = '') => r.trang_thai === s ? '' : `<button class="act ${cls}" onclick="setStatus(${r.dong}, '${s}'); closeSheet()">${t}</button>`;
+  document.getElementById('sheet').innerHTML = `<div class="grab"></div>
+    <div class="row" style="display:flex;gap:6px;align-items:center"><span class="k ${kcls(r.kenh)}">${kicon(r.kenh)} ${esc(r.kenh)}</span><span class="st st-${c}" style="margin-left:0">${lb}</span></div>
+    <h2>${esc(r.noi_dung)}</h2>
+    <div class="meta">🗓️ ${esc(r.ngay || 'chưa có ngày')} ${r.gio ? '· ⏰ ' + esc(r.gio) : ''} · 👤 ${esc(r.tai_khoan || '—')}</div>
+    ${imgs.length ? `<div class="gal">${imgs.map(p => `<img loading="lazy" src="${img(p)}">`).join('')}</div>` : ''}
+    ${r.chu ? `<div class="cap glass" id="cap">${esc(r.chu)}</div>` : ''}
+    ${r.loi_bai ? `<div class="note">⚠️ ${esc(r.loi_bai)}</div>` : ''}
+    <div class="acts">
+      ${btn('ok', '✅ Duyệt', 'yes')}${btn('sửa', '✏️ Cần sửa')}
+      ${r.chu ? `<button class="act" onclick="copyCap()">📋 Sao chép chữ</button>` : ''}
+      ${btn('chờ duyệt', '⏳ Về chờ duyệt')}
+      ${btn('bỏ', '🗑️ Bỏ bài')}
+      <a class="act" style="text-align:center;text-decoration:none" target="_blank" href="${meta.link_bang}">📊 Mở bảng</a>
+    </div>
+    ${r.trang_thai === 'ok' ? '<div class="note">Đã duyệt. Máy Mac sẽ tự hẹn giờ khi bật.</div>' : ''}
+    ${!r.chu && !imgs.length ? '<div class="note">Chưa có ảnh / chữ: máy Mac chưa đồng bộ bài này.</div>' : ''}`;
+  document.getElementById('sheet').classList.add('on'); document.getElementById('scrim').classList.add('on'); buzz(6);
+}
+function closeSheet() { document.getElementById('sheet').classList.remove('on'); document.getElementById('scrim').classList.remove('on'); }
+function copyCap() { navigator.clipboard.writeText(document.getElementById('cap').innerText).then(() => toast('Đã sao chép 📋'), () => toast('Giữ tay trên chữ để chép')); }
+
+async function setStatus(dong, s, quiet) {
+  const r = rows.find(x => x.dong === dong); const old = r.trang_thai; r.trang_thai = s;
+  if (!quiet) { renderAll(); if (s === 'ok') confetti(); }
+  try { await call('doiTrangThai', CH.k, brand, [{ dong, trang_thai: s }]); toast(s === 'ok' ? 'Đã duyệt ✓' : s === 'sửa' ? 'Đã đánh dấu cần sửa' : 'Đã cập nhật ✓'); renderHero(); renderHome(); renderRun(); }
+  catch (e) { r.trang_thai = old; renderAll(); toast('⚠️ ' + e.message); }
+}
+
+/* ---------- Thanh dưới ---------- */
+function go(v) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.getElementById('app').scrollTo({ top: 0 }); buzz(5);
+  if (v === 'swipe') buildDeck();
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => go(t.dataset.v));
+// kéo tấm chi tiết xuống để đóng
+(() => { const sh = document.getElementById('sheet'); let y0 = null;
+  sh.addEventListener('touchstart', e => { if (sh.scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
+  sh.addEventListener('touchmove', e => { if (y0 !== null && e.touches[0].clientY - y0 > 90) { closeSheet(); y0 = null; } }, { passive: true });
+  sh.addEventListener('touchend', () => y0 = null); })();
+
+load();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
